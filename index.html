@@ -99,6 +99,16 @@ button:hover::after,button:focus-visible::after{opacity:.38}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){button{transition:none}button::after{transition:none}}
 
+
+/* 複数文章タブ */
+.tabbar{display:flex;align-items:center;gap:7px;margin:0 0 14px;overflow-x:auto;padding:3px 2px 8px;scrollbar-width:thin}
+.doc-tab{display:inline-flex;align-items:center;gap:9px;flex:none;max-width:190px;padding:9px 12px;border:1px solid var(--control-border);border-radius:10px;background:var(--input);color:var(--muted);font-size:13px}
+.doc-tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.doc-tab .tab-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-tab .tab-close{display:grid;place-items:center;width:17px;height:17px;border:0;border-radius:50%;padding:0;background:transparent;color:inherit;font-size:15px;line-height:1}
+.doc-tab .tab-close:hover{background:rgba(127,127,127,.2)}
+.add-tab{width:36px;height:36px;flex:none;border:1px dashed var(--control-border);border-radius:10px;background:transparent;color:var(--ink);font-size:21px}
+
 </style>
 </head>
 <body><main>
@@ -115,7 +125,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
  </div>
 </section>
 
-<section class="card"><h2>01　文章を入力</h2><div class="memo-wrap" id="memoWrap"><label class="field" for="memoInput">テーマ・問題メモ</label><textarea id="memoInput" class="memo-editor" placeholder="例：〇〇について500字で答えよ"></textarea></div><div class="editor-wrap"><textarea id="textInput" class="editor" placeholder="ここに文章を入力、または貼り付けてください。"></textarea><div class="editor-meta"><span id="editorCurrentCount">現在 0字</span><span id="editorRemainingCount" hidden>あと 0字</span><span id="editorWordCount" hidden>0 words</span></div></div><div class="actions"><button class="primary" id="pasteButton" type="button">文章を貼り付け</button><button class="secondary" id="copyButton" type="button">全文をコピー</button><button class="danger" id="clearButton" type="button">入力内容をクリア</button></div><p class="empty-hint" id="actionMessage" aria-live="polite">入力内容はこのブラウザ内で処理されます。</p></section>
+<div class="tabbar" id="tabBar" role="tablist" aria-label="文章タブ"></div><section class="card"><h2>01　文章を入力</h2><div class="memo-wrap" id="memoWrap"><label class="field" for="memoInput">テーマ・問題メモ</label><textarea id="memoInput" class="memo-editor" placeholder="例：〇〇について500字で答えよ"></textarea></div><div class="editor-wrap"><textarea id="textInput" class="editor" placeholder="ここに文章を入力、または貼り付けてください。"></textarea><div class="editor-meta"><span id="editorCurrentCount">現在 0字</span><span id="editorRemainingCount" hidden>あと 0字</span><span id="editorWordCount" hidden>0 words</span></div></div><div class="actions"><button class="primary" id="pasteButton" type="button">文章を貼り付け</button><button class="secondary" id="copyButton" type="button">全文をコピー</button><button class="danger" id="clearButton" type="button">入力内容をクリア</button></div><p class="empty-hint" id="actionMessage" aria-live="polite">入力内容はこのブラウザ内で処理されます。</p></section>
 <section class="card"><h2>02　文字数・単語数</h2><div class="stats">
 <div class="stat" id="charAllStat"><small>文字数（空白・改行を含む）</small><strong id="countAll">0</strong></div>
 <div class="stat" id="charNoSpaceStat"><small>文字数（空白・改行を除く）</small><strong id="countNoSpace">0</strong></div>
@@ -145,15 +155,23 @@ spellcheckToggle.addEventListener('change',()=>{
  try{localStorage.setItem(spellcheckStorageKey,String(spellcheckEnabled))}catch(e){}
 });
 const memoInput=document.getElementById('memoInput');
-try{memoInput.value=localStorage.getItem('pantaro_counter_memo')||''}catch(e){}
-memoInput.addEventListener('input',()=>{try{localStorage.setItem('pantaro_counter_memo',memoInput.value)}catch(e){}});
+const tabStorageKey='pantaro_counter_tabs_v1';
+const legacyKeys={memo:'pantaro_counter_memo',draft:'pantaro_counter_draft',goal:'pantaro_counter_goal',wordGoal:'pantaro_counter_word_goal'};
+let tabs=[],activeTabId='';
+function makeTab(index=1){return{id:'tab-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name:'文章'+index,text:'',memo:'',goal:'',wordGoal:''}}
+function saveTabs(){try{localStorage.setItem(tabStorageKey,JSON.stringify({tabs,activeTabId}))}catch(e){}}
+function saveActive(){const t=tabs.find(x=>x.id===activeTabId);if(!t)return;t.text=input.value;t.memo=memoInput.value;t.goal=goalInput.value;t.wordGoal=wordGoalInput.value;saveTabs()}
+function renderTabs(){const bar=document.getElementById('tabBar');bar.replaceChildren();tabs.forEach(t=>{const b=document.createElement('button');b.type='button';b.className='doc-tab';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(t.id===activeTabId));b.addEventListener('click',()=>switchTab(t.id));const name=document.createElement('span');name.className='tab-name';name.textContent=t.name;name.title='ダブルクリックで名前を変更';name.addEventListener('dblclick',e=>{e.stopPropagation();const next=prompt('タブの名前',t.name);if(next&&next.trim()){t.name=next.trim().slice(0,30);saveTabs();renderTabs()}});b.append(name);if(tabs.length>1){const close=document.createElement('span');close.className='tab-close';close.textContent='×';close.setAttribute('role','button');close.setAttribute('aria-label',t.name+'を削除');close.addEventListener('click',e=>{e.stopPropagation();if(!confirm('「'+t.name+'」を削除しますか？'))return;const idx=tabs.findIndex(x=>x.id===t.id);tabs=tabs.filter(x=>x.id!==t.id);if(activeTabId===t.id){activeTabId=tabs[Math.max(0,idx-1)].id;loadActive()}saveTabs();renderTabs()});b.append(close)}bar.append(b)});const add=document.createElement('button');add.type='button';add.className='add-tab';add.textContent='+';add.title='新しい文章タブ';add.setAttribute('aria-label','新しい文章タブ');add.addEventListener('click',()=>{saveActive();const t=makeTab(tabs.length+1);tabs.push(t);switchTab(t.id)});bar.append(add)}
+function loadActive(){const t=tabs.find(x=>x.id===activeTabId);if(!t)return;input.value=t.text||'';memoInput.value=t.memo||'';goalInput.value=t.goal||'';wordGoalInput.value=t.wordGoal||'';count();document.getElementById('actionMessage').textContent='入力内容はこのブラウザ内で処理されます。'}
+function switchTab(id){saveActive();activeTabId=id;loadActive();saveTabs();renderTabs()}
+try{const saved=JSON.parse(localStorage.getItem(tabStorageKey)||'null');if(saved&&Array.isArray(saved.tabs)&&saved.tabs.length){tabs=saved.tabs;activeTabId=saved.activeTabId&&tabs.some(t=>t.id===saved.activeTabId)?saved.activeTabId:tabs[0].id}else{const t=makeTab(1);t.text=localStorage.getItem(legacyKeys.draft)||'';t.memo=localStorage.getItem(legacyKeys.memo)||'';t.goal=localStorage.getItem(legacyKeys.goal)||'';t.wordGoal=localStorage.getItem(legacyKeys.wordGoal)||'';if(t.goal&&t.wordGoal)t.wordGoal='';tabs=[t];activeTabId=t.id}}catch(e){const t=makeTab(1);tabs=[t];activeTabId=t.id}
+renderTabs();loadActive();
+memoInput.addEventListener('input',saveActive);
 function applyTheme(theme){root.dataset.theme=theme;localStorage.setItem('pantaro_theme',theme);themeToggle.setAttribute('aria-pressed',String(theme==='dark'));themeToggle.setAttribute('aria-label',theme==='dark'?'ライトモードに切り替え':'ナイトモードに切り替え')}
 applyTheme(localStorage.getItem('pantaro_theme')||localStorage.getItem('pantaro_counter_theme')||'light');
 themeToggle.addEventListener('click',()=>applyTheme(root.dataset.theme==='dark'?'light':'dark'));
 const input=document.getElementById('textInput'),allEl=document.getElementById('countAll'),noSpaceEl=document.getElementById('countNoSpace'),wordStat=document.getElementById('wordStat'),wordEl=document.getElementById('wordCount'),goalInput=document.getElementById('goalInput'),wordGoalInput=document.getElementById('wordGoalInput'),progressBar=document.getElementById('progressBar'),goalResult=document.getElementById('goalResult'),editorCurrentCount=document.getElementById('editorCurrentCount'),editorRemainingCount=document.getElementById('editorRemainingCount'),editorWordCount=document.getElementById('editorWordCount');
 const draftStorageKey='pantaro_counter_draft',goalStorageKey='pantaro_counter_goal',wordGoalStorageKey='pantaro_counter_word_goal';
-try{input.value=localStorage.getItem(draftStorageKey)||''}catch(e){input.value=''}
-try{goalInput.value=localStorage.getItem(goalStorageKey)||'';wordGoalInput.value=localStorage.getItem(wordGoalStorageKey)||'';if(goalInput.value&&wordGoalInput.value){wordGoalInput.value='';localStorage.removeItem(wordGoalStorageKey)}}catch(e){goalInput.value='';wordGoalInput.value=''}
 
 function count(){
 const value=input.value;
@@ -211,20 +229,20 @@ if(hasCharGoal){
   goalResult.textContent='目標文字数または目標単語数を設定してください。';
 }
 }
-input.addEventListener('input',()=>{try{localStorage.setItem(draftStorageKey,input.value)}catch(e){}count()});
+input.addEventListener('input',()=>{saveActive();count()});
 goalInput.addEventListener('input',()=>{
   if(goalInput.value.trim()!==''){wordGoalInput.value='';try{localStorage.removeItem(wordGoalStorageKey)}catch(e){}}
-  try{if(goalInput.value.trim()==='')localStorage.removeItem(goalStorageKey);else localStorage.setItem(goalStorageKey,goalInput.value)}catch(e){}
+  saveActive();
   count();
 });
 wordGoalInput.addEventListener('input',()=>{
   if(wordGoalInput.value.trim()!==''){goalInput.value='';try{localStorage.removeItem(goalStorageKey)}catch(e){}}
-  try{if(wordGoalInput.value.trim()==='')localStorage.removeItem(wordGoalStorageKey);else localStorage.setItem(wordGoalStorageKey,wordGoalInput.value)}catch(e){}
+  saveActive();
   count();
 });
 document.getElementById('copyButton').addEventListener('click',async()=>{const message=document.getElementById('actionMessage');try{await navigator.clipboard.writeText(input.value);message.textContent='全文をコピーしました！'}catch(e){input.focus();input.select();message.textContent='コピーできませんでした。文章を選択してコピーしてください。'}});document.getElementById('pasteButton').addEventListener('click',async()=>{const message=document.getElementById('actionMessage');try{if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error('Clipboard API unavailable');const pasted=await navigator.clipboard.readText();if(!pasted){message.textContent='クリップボードに文章がありません。';return}input.setRangeText(pasted,input.selectionStart,input.selectionEnd,'end');input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();message.textContent='文章を貼り付けました！'}catch(e){message.textContent='貼り付けできませんでした。ブラウザのクリップボードへのアクセスを許可してください。'}});
-document.getElementById('clearButton').addEventListener('click',()=>{if(!window.confirm('入力内容をすべてクリアしますか？\nこの操作は取り消せません。'))return;input.value='';try{localStorage.removeItem(draftStorageKey)}catch(e){}count();document.getElementById('actionMessage').textContent='入力内容をクリアしました。';input.focus()});
-document.getElementById('resetGoal').addEventListener('click',()=>{goalInput.value='';wordGoalInput.value='';try{localStorage.removeItem(goalStorageKey);localStorage.removeItem(wordGoalStorageKey)}catch(e){}count()});
+document.getElementById('clearButton').addEventListener('click',()=>{if(!window.confirm('入力内容をすべてクリアしますか？\nこの操作は取り消せません。'))return;input.value='';saveActive();count();document.getElementById('actionMessage').textContent='入力内容をクリアしました。';input.focus()});
+document.getElementById('resetGoal').addEventListener('click',()=>{goalInput.value='';wordGoalInput.value='';saveActive();count()});
 count();
 </script>
 </body></html>
