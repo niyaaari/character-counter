@@ -165,13 +165,13 @@ function renderTabs(){const bar=document.getElementById('tabBar');bar.replaceChi
 function loadActive(){const t=tabs.find(x=>x.id===activeTabId);if(!t)return;input.value=t.text||'';memoInput.value=t.memo||'';goalInput.value=t.goal||'';wordGoalInput.value=t.wordGoal||'';count();document.getElementById('actionMessage').textContent='入力内容はこのブラウザ内で処理されます。'}
 function switchTab(id){saveActive();activeTabId=id;loadActive();saveTabs();renderTabs()}
 try{const saved=JSON.parse(localStorage.getItem(tabStorageKey)||'null');if(saved&&Array.isArray(saved.tabs)&&saved.tabs.length){tabs=saved.tabs;activeTabId=saved.activeTabId&&tabs.some(t=>t.id===saved.activeTabId)?saved.activeTabId:tabs[0].id}else{const t=makeTab(1);t.text=localStorage.getItem(legacyKeys.draft)||'';t.memo=localStorage.getItem(legacyKeys.memo)||'';t.goal=localStorage.getItem(legacyKeys.goal)||'';t.wordGoal=localStorage.getItem(legacyKeys.wordGoal)||'';if(t.goal&&t.wordGoal)t.wordGoal='';tabs=[t];activeTabId=t.id}}catch(e){const t=makeTab(1);tabs=[t];activeTabId=t.id}
-renderTabs();loadActive();
 memoInput.addEventListener('input',saveActive);
 function applyTheme(theme){root.dataset.theme=theme;localStorage.setItem('pantaro_theme',theme);themeToggle.setAttribute('aria-pressed',String(theme==='dark'));themeToggle.setAttribute('aria-label',theme==='dark'?'ライトモードに切り替え':'ナイトモードに切り替え')}
 applyTheme(localStorage.getItem('pantaro_theme')||localStorage.getItem('pantaro_counter_theme')||'light');
 themeToggle.addEventListener('click',()=>applyTheme(root.dataset.theme==='dark'?'light':'dark'));
 const input=document.getElementById('textInput'),allEl=document.getElementById('countAll'),noSpaceEl=document.getElementById('countNoSpace'),wordStat=document.getElementById('wordStat'),wordEl=document.getElementById('wordCount'),goalInput=document.getElementById('goalInput'),wordGoalInput=document.getElementById('wordGoalInput'),progressBar=document.getElementById('progressBar'),goalResult=document.getElementById('goalResult'),editorCurrentCount=document.getElementById('editorCurrentCount'),editorRemainingCount=document.getElementById('editorRemainingCount'),editorWordCount=document.getElementById('editorWordCount');
 const draftStorageKey='pantaro_counter_draft',goalStorageKey='pantaro_counter_goal',wordGoalStorageKey='pantaro_counter_word_goal';
+renderTabs();loadActive();
 
 function count(){
 const value=input.value;
