@@ -240,7 +240,21 @@ wordGoalInput.addEventListener('input',()=>{
   saveActive();
   count();
 });
-document.getElementById('downloadButton').addEventListener('click',()=>{\n  const blob=new Blob([input.value],{type:'text/plain;charset=utf-8'});\n  const url=URL.createObjectURL(blob);\n  const link=document.createElement('a');\n  const activeTab=tabs.find(t=>t.id===activeTabId);\n  const safeName=(activeTab?.name||'文章').replace(/[\\\\/:*?\"<>|]/g,'_').trim()||'文章';\n  link.href=url;link.download=safeName+'.txt';\n  document.body.appendChild(link);link.click();link.remove();\n  setTimeout(()=>URL.revokeObjectURL(url),1000);\n  document.getElementById('actionMessage').textContent='本文を.txtファイルとして保存しました。';\n});\ndocument.getElementById('copyButton').addEventListener('click',async()=>{const message=document.getElementById('actionMessage');try{await navigator.clipboard.writeText(input.value);message.textContent='全文をコピーしました！'}catch(e){input.focus();input.select();message.textContent='コピーできませんでした。文章を選択してコピーしてください。'}});document.getElementById('pasteButton').addEventListener('click',async()=>{const message=document.getElementById('actionMessage');try{if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error('Clipboard API unavailable');const pasted=await navigator.clipboard.readText();if(!pasted){message.textContent='クリップボードに文章がありません。';return}input.setRangeText(pasted,input.selectionStart,input.selectionEnd,'end');input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();message.textContent='文章を貼り付けました！'}catch(e){message.textContent='貼り付けできませんでした。ブラウザのクリップボードへのアクセスを許可してください。'}});
+document.getElementById('downloadButton').addEventListener('click',()=>{
+  const blob=new Blob([input.value],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  const activeTab=tabs.find(t=>t.id===activeTabId);
+  const safeName=(activeTab?.name||'文章').replace(/[\\/:*?"<>|]/g,'_').trim()||'文章';
+  link.href=url;
+  link.download=safeName+'.txt';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  document.getElementById('actionMessage').textContent='本文を.txtファイルとして保存しました。';
+});
+document.getElementById('copyButton').addEventListener('click',async()=>{const message=document.getElementById('actionMessage');try{await navigator.clipboard.writeText(input.value);message.textContent='全文をコピーしました！'}catch(e){input.focus();input.select();message.textContent='コピーできませんでした。文章を選択してコピーしてください。'}});document.getElementById('pasteButton').addEventListener('click',async()=>{const message=document.getElementById('actionMessage');try{if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error('Clipboard API unavailable');const pasted=await navigator.clipboard.readText();if(!pasted){message.textContent='クリップボードに文章がありません。';return}input.setRangeText(pasted,input.selectionStart,input.selectionEnd,'end');input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();message.textContent='文章を貼り付けました！'}catch(e){message.textContent='貼り付けできませんでした。ブラウザのクリップボードへのアクセスを許可してください。'}});
 document.getElementById('clearButton').addEventListener('click',()=>{if(!window.confirm('入力内容をすべてクリアしますか？\nこの操作は取り消せません。'))return;input.value='';saveActive();count();document.getElementById('actionMessage').textContent='入力内容をクリアしました。';input.focus()});
 document.getElementById('resetGoal').addEventListener('click',()=>{goalInput.value='';wordGoalInput.value='';saveActive();count()});
 count();
