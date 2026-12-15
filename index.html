@@ -245,7 +245,7 @@ document.getElementById('downloadButton').addEventListener('click',()=>{
   const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
   const activeTab=tabs.find(t=>t.id===activeTabId);
-  const safeName=(activeTab?.name||'文章').replace(/[\\/:*?"<>|]/g,'_').trim()||'文章';
+  const safeName=(activeTab?.name||'文章').replaceAll('\\\\','_').replaceAll('/','_').replaceAll(':','_').replaceAll('*','_').replaceAll('?','_').replaceAll('"','_').replaceAll('<','_').replaceAll('>','_').replaceAll('|','_').trim()||'文章';
   link.href=url;
   link.download=safeName+'.txt';
   document.body.appendChild(link);
